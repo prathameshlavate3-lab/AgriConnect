@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AgriConnect</title>
+</head>
+<body>
+  <h1>AgriConnect</h1>
+  <p id="status">Checking server...</p>
+
+  <script>
+    fetch('/api/health')
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('status').textContent = data.message;
+      });
+  </script>
+</body>
+</html>
