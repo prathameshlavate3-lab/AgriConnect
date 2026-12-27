@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Products - AgriConnect</title>
+</head>
+<body>
+  <h1>Available Crops</h1>
+  <ul id="list"></ul>
+
+  <script>
+    async function loadProducts() {
+      const list = document.getElementById('list');
+      const res = await fetch('/api/products');
+      const products = await res.json();
+
+      if (!res.ok) {
+        list.textContent = products.message;
+        return;
+      }
+
+      products.forEach(p => {
+        const item = document.createElement('li');
+        // textContent stops users from injecting HTML
+        item.textContent = `${p.name} - ₹${p.price} per ${p.unit}, ${p.quantity} ${p.unit} available (Farmer: ${p.farmer?.name})`;
+        list.appendChild(item);
+      });
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>

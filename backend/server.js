@@ -6,6 +6,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const connectDB = require('./db');
 const User = require('./models/User');
+const Product = require('./models/Product');
+const farmerOnly = require('./auth');
 
 const app = express();
 const PORT = 3000;
@@ -65,6 +67,32 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Something went wrong' });
+  }
+});
+app.post('/api/products', farmerOnly, async (req, res) => {
+  try {
+    const { name, price, quantity, unit } = req.body;
+    // farmer id comes from the token, not from the form
+    await Product.create({ name, price, quantity, unit, farmer: req.user.id });
+    res.status(201).json({ message: 'Product added' });
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ message: 'Check the product details' });
+    }
+    console.error(error);
+    res.status(500).json({ message: 'Something went wrong' });
+  }
+});
+// Show all products (no login needed)
+app.get('/api/products', async (req, res) => {
+  try {
+    const products = await Product.find()
+      .populate('farmer', 'name')   // get only the farmer's name
+      .sort({ createdAt: -1 });     // newest first
+    res.json(products);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Could not load products' });
   }
 });
 

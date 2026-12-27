@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Add Product - AgriConnect</title>
+</head>
+<body>
+  <h1>Add Product</h1>
+  <form id="productForm">
+    <input name="name" placeholder="Crop name" required>
+    <input name="price" type="number" min="1" placeholder="Price (₹)" required>
+    <input name="quantity" type="number" min="1" placeholder="Quantity" required>
+    <select name="unit">
+      <option value="kg">kg</option>
+      <option value="quintal">quintal</option>
+    </select>
+    <button type="submit">Add</button>
+  </form>
+  <p id="message"></p>
+
+  <script>
+    const form = document.getElementById('productForm');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(Object.fromEntries(new FormData(form)))
+      });
+
+      const result = await res.json();
+      document.getElementById('message').textContent = result.message;
+      if (res.ok) form.reset();
+    });
+  </script>
+</body>
+</html>
