@@ -56,7 +56,6 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(401).json({ message: 'Wrong email or password' });
     }
 
-    // The token holds the user's id and role, and expires in 1 day
     const token = jwt.sign(
       { id: user._id, role: user.role },
       process.env.JWT_SECRET,
@@ -69,10 +68,11 @@ app.post('/api/auth/login', async (req, res) => {
     res.status(500).json({ message: 'Something went wrong' });
   }
 });
+
+// Add product (farmers only)
 app.post('/api/products', farmerOnly, async (req, res) => {
   try {
     const { name, price, quantity, unit } = req.body;
-    // farmer id comes from the token, not from the form
     await Product.create({ name, price, quantity, unit, farmer: req.user.id });
     res.status(201).json({ message: 'Product added' });
   } catch (error) {
@@ -83,12 +83,13 @@ app.post('/api/products', farmerOnly, async (req, res) => {
     res.status(500).json({ message: 'Something went wrong' });
   }
 });
-// Show all products (no login needed)
+
+// Show all products
 app.get('/api/products', async (req, res) => {
   try {
     const products = await Product.find()
-      .populate('farmer', 'name')   // get only the farmer's name
-      .sort({ createdAt: -1 });     // newest first
+      .populate('farmer', 'name')
+      .sort({ createdAt: -1 });
     res.json(products);
   } catch (error) {
     console.error(error);
