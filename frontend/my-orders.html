@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Orders - AgriConnect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="products.html">Products</a>
+    <a href="register.html">Register</a>
+    <a href="login.html">Login</a>
+  </nav>
+  <h1>My Orders</h1>
+  <p id="message"></p>
+  <ul id="list" class="grid"></ul>
+
+  <script>
+    async function loadOrders() {
+      const res = await fetch('/api/orders/my', {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+      });
+      const orders = await res.json();
+      const message = document.getElementById('message');
+
+      if (!res.ok) return message.textContent = orders.message;
+      if (orders.length === 0) message.textContent = 'No orders yet';
+
+      orders.forEach(o => {
+        const item = document.createElement('li');
+        item.textContent = `${o.product?.name}: ${o.quantity} ${o.product?.unit}, ₹${o.totalPrice} - ${o.status}`;
+        document.getElementById('list').append(item);
+      });
+    }
+
+    loadOrders();
+  </script>
+  <script src="nav.js"></script>
+</body>
+</html>

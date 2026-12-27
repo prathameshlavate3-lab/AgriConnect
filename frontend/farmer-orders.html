@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders - AgriConnect</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="products.html">Products</a>
+    <a href="add-product.html">Add Product</a>
+    <a href="register.html">Register</a>
+    <a href="login.html">Login</a>
+  </nav>
+  <h1>Incoming Orders</h1>
+  <p id="message"></p>
+  <ul id="list" class="grid"></ul>
+
+  <script>
+    const list = document.getElementById('list');
+    const message = document.getElementById('message');
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${localStorage.getItem('token')}`
+    };
+
+    async function loadOrders() {
+      const res = await fetch('/api/orders/farmer', { headers });
+      const orders = await res.json();
+      if (!res.ok) return message.textContent = orders.message;
+
+      list.innerHTML = '';
+      orders.forEach(o => {
+        const item = document.createElement('li');
+        const info = document.createElement('p');
+        info.textContent = `${o.buyer?.name} ordered ${o.quantity} ${o.product.unit} of ${o.product.name} (₹${o.totalPrice}) - ${o.status}`;
+        item.append(info);
+
+        if (o.status === 'pending') {
+          ['accepted', 'rejected'].forEach(status => {
+            const button = document.createElement('button');
+            button.textContent = status === 'accepted' ? 'Accept' : 'Reject';
+            button.onclick = () => updateOrder(o._id, status);
+            item.append(button, ' ');
+          });
+        }
+        list.append(item);
+      });
+    }
+
+    async function updateOrder(id, status) {
+      const res = await fetch(`/api/orders/${id}`, {
+        method: 'PATCH', headers, body: JSON.stringify({ status })
+      });
+      message.textContent = (await res.json()).message;
+      loadOrders();
+    }
+
+    loadOrders();
+  </script>
+  <script src="nav.js"></script>
+</body>
+</html>
