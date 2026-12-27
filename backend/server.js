@@ -8,6 +8,7 @@ const connectDB = require('./db');
 const User = require('./models/User');
 const Product = require('./models/Product');
 const farmerOnly = require('./auth');
+const orderRoutes = require('./orders'); // the orders.js file
 
 const app = express();
 const PORT = 3000;
@@ -97,8 +98,14 @@ app.get('/api/products', async (req, res) => {
   }
 });
 
+// Orders: all /api/orders requests go to orders.js
+app.use('/api/orders', orderRoutes);
+
 connectDB()
   .then(() => {
-    app.listen(PORT, () => console.log(`Server started at http://localhost:${PORT}`));
+    app.listen(PORT, (error) => {
+      if (error) return console.error('Server did not start:', error.message);
+      console.log(`Server started at http://localhost:${PORT}`);
+    });
   })
   .catch(error => console.error('MongoDB connection failed:', error.message));

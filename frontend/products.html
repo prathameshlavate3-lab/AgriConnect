@@ -2,38 +2,64 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Products - AgriConnect</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Products - AgriConnect</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
- <nav>
-  <a href="index.html">Home</a>
-  <a href="products.html">Products</a>
-  <a href="add-product.html">Add Product</a>
-  <a href="register.html">Register</a>
-  <a href="login.html">Login</a>
- </nav>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="products.html">Products</a>
+    <a href="add-product.html">Add Product</a>
+    <a href="register.html">Register</a>
+    <a href="login.html">Login</a>
+  </nav>
   <h1>Available Crops</h1>
+  <p id="message"></p>
   <ul id="list" class="grid"></ul>
 
   <script>
+    const list = document.getElementById('list');
+    const message = document.getElementById('message');
+
     async function loadProducts() {
-      const list = document.getElementById('list');
       const res = await fetch('/api/products');
       const products = await res.json();
-
-      if (!res.ok) {
-        list.textContent = products.message;
-        return;
-      }
+      list.innerHTML = '';
 
       products.forEach(p => {
         const item = document.createElement('li');
-        // textContent stops users from injecting HTML
-        item.textContent = `${p.name} - ₹${p.price} per ${p.unit}, ${p.quantity} ${p.unit} available (Farmer: ${p.farmer?.name})`;
+        const info = document.createElement('p');
+        info.textContent = `${p.name} - ₹${p.price} per ${p.unit}, ${p.quantity} available (Farmer: ${p.farmer?.name})`;
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = 1;
+        input.max = p.quantity;
+        input.value = 1;
+
+        const button = document.createElement('button');
+        button.textContent = p.quantity > 0 ? 'Order' : 'Sold out';
+        button.disabled = p.quantity === 0;
+        button.addEventListener('click', () => placeOrder(p._id, Number(input.value)));
+
+        item.append(info, input, button);
         list.appendChild(item);
       });
+    }
+
+    async function placeOrder(productId, quantity) {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ productId, quantity })
+      });
+      const result = await res.json();
+      message.textContent = result.message;
+      loadProducts();
     }
 
     loadProducts();
