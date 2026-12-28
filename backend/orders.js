@@ -6,6 +6,39 @@ const Order = require('./models/Order');
 const farmerOnly = require('./auth');
 
 const router = express.Router(); // must come before any router.something
+// Farmer: undo an accepted or rejected order
+router.patch('/:id/undo', farmerOnly, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid request' });
+    }
+
+    // 1. Set it back to pending (this returns the order as it was before)
+    const productIds = await Product.find({ farmer: req.user.id }).distinct('_id');
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, product: { $in: productIds }, status: { $in: ['accepted', 'rejected'] } },
+      { status: 'pending' }
+    );
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+
+    // 2. Only a rejected order had returned its stock, so take it out again
+    if (order.status === 'rejected') {
+      const product = await Product.findOneAndUpdate(
+        { _id: order.product, quantity: { $gte: order.quantity } },
+        { $inc: { quantity: -order.quantity } }
+      );
+      if (!product) {
+        await Order.findByIdAndUpdate(order._id, { status: 'rejected' });
+        return res.status(400).json({ message: 'Not enough stock to undo' });
+      }
+    }
+
+    res.json({ message: 'Order is pending again' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Something went wrong' });
+  }
+});
 
 // Reads the token; returns null if not logged in
 function getUser(req) {

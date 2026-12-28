@@ -26,6 +26,15 @@
       Authorization: `Bearer ${localStorage.getItem('token')}`
     };
 
+    // Creates one button
+    function makeButton(text, onClick, className = '') {
+      const button = document.createElement('button');
+      button.textContent = text;
+      button.className = className;
+      button.onclick = onClick;
+      return button;
+    }
+
     async function loadOrders() {
       const res = await fetch('/api/orders/farmer', { headers });
       const orders = await res.json();
@@ -39,12 +48,13 @@
         item.append(info);
 
         if (o.status === 'pending') {
-          ['accepted', 'rejected'].forEach(status => {
-            const button = document.createElement('button');
-            button.textContent = status === 'accepted' ? 'Accept' : 'Reject';
-            button.onclick = () => updateOrder(o._id, status);
-            item.append(button, ' ');
-          });
+          item.append(
+            makeButton('Accept', () => updateOrder(o._id, 'accepted')), ' ',
+            makeButton('Reject', () => updateOrder(o._id, 'rejected'), 'rejected')
+          );
+        }
+        if (o.status !== 'pending') {
+          item.append(makeButton('Undo', () => undoOrder(o._id)));
         }
         list.append(item);
       });
@@ -54,6 +64,12 @@
       const res = await fetch(`/api/orders/${id}`, {
         method: 'PATCH', headers, body: JSON.stringify({ status })
       });
+      message.textContent = (await res.json()).message;
+      loadOrders();
+    }
+
+    async function undoOrder(id) {
+      const res = await fetch(`/api/orders/${id}/undo`, { method: 'PATCH', headers });
       message.textContent = (await res.json()).message;
       loadOrders();
     }
