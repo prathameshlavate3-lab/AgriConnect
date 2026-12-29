@@ -6,7 +6,6 @@
   <title>Products - AgriConnect</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<script src="nav.js"></script>
 <body>
   <nav>
     <a href="index.html">Home</a>
@@ -16,12 +15,23 @@
     <a href="login.html">Login</a>
   </nav>
   <h1>Available Crops</h1>
+  <input id="search" type="search" placeholder="Search crop..." style="display:block; margin:0 auto 20px; width:100%; max-width:360px">
   <p id="message"></p>
   <ul id="list" class="grid"></ul>
 
   <script>
     const list = document.getElementById('list');
     const message = document.getElementById('message');
+    const search = document.getElementById('search');
+
+    // Show only the cards whose crop name matches the search text
+    function filterProducts() {
+      const text = search.value.trim().toLowerCase();
+      for (const card of list.children) {
+        card.style.display = card.dataset.name.includes(text) ? '' : 'none';
+      }
+    }
+    search.addEventListener('input', filterProducts);
 
     async function loadProducts() {
       const res = await fetch('/api/products');
@@ -30,6 +40,8 @@
 
       products.forEach(p => {
         const item = document.createElement('li');
+        item.dataset.name = p.name.toLowerCase(); // used by search
+
         const info = document.createElement('p');
         info.textContent = `${p.name} - ₹${p.price} per ${p.unit}, ${p.quantity} available (Farmer: ${p.farmer?.name})`;
 
@@ -42,11 +54,13 @@
         const button = document.createElement('button');
         button.textContent = p.quantity > 0 ? 'Order' : 'Sold out';
         button.disabled = p.quantity === 0;
-        button.addEventListener('click', () => placeOrder(p._id, Number(input.value)));
+        button.onclick = () => placeOrder(p._id, Number(input.value));
 
         item.append(info, input, button);
         list.appendChild(item);
       });
+
+      filterProducts(); // keep the search after reloading
     }
 
     async function placeOrder(productId, quantity) {
@@ -65,5 +79,6 @@
 
     loadProducts();
   </script>
+  <script src="nav.js"></script>
 </body>
 </html>
